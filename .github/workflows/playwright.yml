@@ -17,7 +17,7 @@ on:
           - regression
           - api
           - all
-        default: smoke
+        default: all
         required: true
 
 permissions:
