@@ -1,0 +1,19 @@
+﻿{
+  "name": "shady-meadows-playwright",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright UI and API automation for the Shady Meadows demo site",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:smoke:headed": "playwright test --grep @smoke --headed",
+    "test:regression": "playwright test --grep @regression",
+    "test:api": "playwright test tests/api --project=chromium --workers=1",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.0",
+    "@types/node": "^22.1.0"
+  }
+}

@@ -1,0 +1,62 @@
+﻿name: Shady Meadows Playwright
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  schedule:
+    - cron: '0 3 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Which suite should run?
+        type: choice
+        options:
+          - smoke
+          - regression
+          - api
+          - all
+        default: smoke
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run selected Playwright suite
+        env:
+          SELECTED_SUITE: ${{ github.event_name == 'schedule' && 'regression' || inputs.suite || 'smoke' }}
+        run: |
+          if [ "$SELECTED_SUITE" = "all" ]; then
+            npx playwright test --project=chromium --workers=1
+          else
+            npx playwright test --project=chromium --workers=1 --grep "@$SELECTED_SUITE"
+          fi
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: playwright-report-and-traces
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 30
