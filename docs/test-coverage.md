@@ -8,7 +8,7 @@
 | UI-SM-04 | UI smoke | Booking section shows availability search | `tests/smoke/site-navigation.spec.js` |
 | UI-SM-05 | UI smoke | Location section shows property contact details | `tests/smoke/site-navigation.spec.js` |
 | UI-SM-06 | UI smoke | Admin navigation opens the login form | `tests/smoke/site-navigation.spec.js` |
-| UI-SM-07 | UI smoke | Availability search shows available room options | `tests/smoke/room-catalog.spec.js` |
+| UI-SM-07 | UI smoke | Room catalog displays room options | `tests/smoke/room-catalog.spec.js` |
 | API-SM-01 | API smoke | Room catalog returns expected room data and fields | `tests/api/room-api.spec.js` |
 | UI-REG-01 | UI regression | Availability search displays rooms for selected future dates | `tests/regression/availability-search.spec.js` |
 | UI-REG-02 | UI regression | Contact form rejects an invalid email | `tests/regression/contact-validation.spec.js` |

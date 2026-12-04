@@ -4,34 +4,30 @@ const { test, expect } = require('@playwright/test');
 // Import the page object that opens the room search and finds room cards.
 const { RoomsPage } = require('../../pages/RoomsPage');
 
-// Check that the availability search displays room options.
-test('Availability search shows available room options @smoke', async ({ page }) => {
+// Check that the room catalog displays its room options.
+test('Room catalog displays room options @smoke', async ({ page }) => {
   // Create an object for the page's room-search controls.
   const rooms = new RoomsPage(page);
 
-  // Start waiting for the availability request before clicking the button.
-  const searchResponsePromise = page.waitForResponse((response) => {
-    // Inspect the request URL to identify the room search.
+  // Start waiting for the room catalog request before opening the page.
+  const catalogResponsePromise = page.waitForResponse((response) => {
+    // Inspect the request URL to identify the room catalog request.
     const url = new URL(response.url());
-    // Match the search request that includes both selected dates.
-    return (
-      url.pathname === '/ui-api/room' &&
-      url.searchParams.has('checkin') &&
-      url.searchParams.has('checkout')
-    );
+    // Match the catalog request, which has no date filters.
+    return url.pathname === '/ui-api/room' && !url.searchParams.has('checkin');
   });
 
-  // Open the website and click Check Availability.
-  await rooms.searchAvailability();
-  // Wait until the website has finished loading the search results.
-  const searchResponse = await searchResponsePromise;
-  // Confirm the availability request succeeded.
-  expect(searchResponse.ok()).toBeTruthy();
+  // Open the room section without searching dates whose availability can change.
+  await rooms.navigateToRooms();
+  // Wait until the site has loaded the room catalog.
+  const catalogResponse = await catalogResponsePromise;
+  // Confirm the catalog request succeeded.
+  expect(catalogResponse.ok()).toBeTruthy();
 
-  // Wait for the first room result, then count how many are available.
+  // Wait for the first room card, then count the catalog options.
   await expect(rooms.roomCards.first()).toBeVisible();
   const roomCount = await rooms.roomCards.count();
-  // At least one room should be available for the displayed search.
+  // The room catalog should contain at least one room option.
   expect(roomCount).toBeGreaterThan(0);
 
   // Check each room card that the search returned.
