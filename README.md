@@ -1,6 +1,19 @@
-﻿# Shady Meadows UI Automation
+﻿# Shady Meadows UI and API Test Automation
 
-Playwright end-to-end UI checks for the public Shady Meadows demo site: <https://automationintesting.online/>.
+[![Playwright Tests](https://github.com/umer3/Shady-Meadows-Playwright/actions/workflows/playwright.yml/badge.svg?branch=main)](https://github.com/umer3/Shady-Meadows-Playwright/actions/workflows/playwright.yml)
+
+A JavaScript test automation portfolio project using Playwright Test to check the public [Shady Meadows B&B demo](https://automationintesting.online/). It contains browser-based UI tests and direct API tests, organized into smoke and regression suites.
+
+> This project tests a public training site. Its data and availability are shared and can change between runs.
+
+## What is covered
+
+- **UI smoke:** home page, navigation, room catalog, booking search section, and key page content.
+- **UI regression:** availability search, contact form validation, mobile navigation, and invalid admin login.
+- **API smoke and regression:** room catalog and details, authentication behavior, booking validation, availability, and booking summaries.
+- **API write lifecycle:** create, retrieve, update, and delete a sample booking, with cleanup.
+
+See the [automated test coverage map](docs/test-coverage.md) for each case and its test file.
 
 ## Requirements
 
@@ -9,6 +22,8 @@ Playwright end-to-end UI checks for the public Shady Meadows demo site: <https:/
 
 ## Install
 
+From the project folder, run:
+
 ```powershell
 npm ci
 npx playwright install chromium
@@ -16,105 +31,63 @@ npx playwright install chromium
 
 ## Run tests
 
-Run all tests:
+| Command | What it runs |
+|---|---|
+| `npm test` | All UI and API tests |
+| `npm run test:smoke` | Smoke tests, including the room catalog API check |
+| `npm run test:regression` | UI and read-only API regression tests |
+| `npm run test:api` | API tests, including the API write lifecycle test |
+| `npm run test:headed` | All tests with a visible browser |
+| `npm run test:smoke:headed` | Smoke tests with a visible browser |
+| `npm run report` | Opens the HTML report from the latest local test run |
+
+To run one test file in a visible Chromium browser:
 
 ```powershell
-npm test
+npx playwright test tests/smoke/site-navigation.spec.js --project=chromium --headed
 ```
 
-Run all tests with a visible browser:
+## Configuration
 
-```powershell
-npm run test:headed
-```
-
-Run the smoke suite:
-
-```powershell
-npm run test:smoke
-```
-
-Run only the smoke suite with a visible browser:
-
-```powershell
-npm run test:smoke:headed
-```
-
-Run the regression suite:
-
-```powershell
-npm run test:regression
-```
-
-Open the most recently generated HTML report:
-
-```powershell
-npm run report
-```
-
-The tests run against the public demo URL by default. To use a different environment in PowerShell, set `BASE_URL` before running a command:
+The default site URL is stored in `config/testconfig.json`. Override it in PowerShell when testing another environment:
 
 ```powershell
 $env:BASE_URL = 'https://your-test-environment.example/'
 npm test
 ```
 
-## Project layout
+The API lifecycle test uses the public demo's training credentials by default. For another environment, provide `API_USERNAME` and `API_PASSWORD` as environment variables. Do not commit real credentials or a local `.env` file. The `.env.example` file documents the public URL setting without containing secrets.
 
-- `tests/smoke/` — fast checks of core navigation, room catalog, and key page availability.
-- `tests/regression/` — form validation, date search, mobile navigation, and rejected login behavior.
-- `docs/test-coverage.md` — index of automated coverage, test files, and commands to view results.
-- `pages/` — page objects that keep selectors and common UI actions in one place.
-- `config/testconfig.json` — default public demo URL. `BASE_URL` overrides it.
-- `.github/workflows/playwright.yml` — smoke checks on pushes and pull requests, manual suite selection, and weekday regression runs.
+## GitHub Actions
+
+The workflow is in `.github/workflows/playwright.yml`:
+
+- Pushes and pull requests targeting `main` run smoke tests.
+- A weekday schedule runs regression tests.
+- **Actions → Shady Meadows Playwright → Run workflow** lets you select smoke, regression, API, or all tests.
+- Each run uploads the Playwright HTML report and test results as an artifact.
+
+The workflow uses Ubuntu 24.04, Node.js 24, and Chromium. The API write lifecycle is not included in the smoke or scheduled regression suites; selecting API or all runs it against the shared demo and attempts to clean up its sample booking.
 
 ## Reports and traces
 
+After a local run, `playwright-report/` contains the HTML report. Open it with:
 
-Playwright writes the HTML report to `playwright-report/`. Failure traces are retained under `test-results/`; open a downloaded trace with:
+```powershell
+npm run report
+```
+
+Failure traces are retained in `test-results/`. Open a trace ZIP with:
 
 ```powershell
 npx playwright show-trace path\to\trace.zip
 ```
 
-These folders are ignored by Git. GitHub Actions uploads them as workflow artifacts.
+Git ignores these generated folders, and GitHub Actions uploads them as workflow artifacts.
 
-## Known demo-site limitations
+## Known limitations
 
-- The Amenities navigation target is missing on the hosted demo.
-- Room reservation navigation currently returns an HTTP 500 response. Booking completion is therefore not part of the passing UI suite.
-- Avoid submitting successful contact messages or reservations to the shared public demo because those actions create persistent demo data.
-
-If the Playwright-downloaded Chromium browser is unavailable but Google Chrome is installed, you can use system Chrome for a headed run:
-
-```powershell
-$env:PLAYWRIGHT_CHANNEL = 'chrome'
-npm run test:headed
-Remove-Item Env:PLAYWRIGHT_CHANNEL
-```
-
-Without `PLAYWRIGHT_CHANNEL`, Playwright uses its bundled Chromium. GitHub Actions also uses bundled Chromium.
-
-## API checks
-
-API checks live under `tests/api/` and use Playwright's built-in `request` fixture. Coverage includes room list/detail responses, authentication rejection, booking validation, availability, room booking summaries, and a booking lifecycle (create, retrieve, update, delete, then verify deletion).
-
-The lifecycle uses unique synthetic guest names and future dates. It checks availability first, omits email and phone so it does not trigger a contact-message side effect, and deletes the created booking in a `finally` cleanup. It is tagged `@api-write` rather than `@regression`, so the weekday regression schedule stays read-only; choosing the API or all suite runs it. The public demo can still fail or change while a run is in progress; use an isolated local/test instance for dependable write-test runs.
-
-The HTML report lists each test case, its result, and failure details. GitHub Actions uploads the report and failure traces as the `playwright-report-and-traces` artifact.
-
-The public demo's training login is used by default for the lifecycle test. Override it with environment variables when using another environment:
-
-```powershell
-$env:API_USERNAME = 'your-test-username'
-$env:API_PASSWORD = 'your-test-password'
-```
-
-Run only API checks:
-
-```powershell
-npm run test:api
-```
-
-The room catalog test is also tagged `@smoke`. Other API cases are tagged `@regression`, so GitHub Actions can select them with the matching suite.
+- During testing, the hosted demo's reservation page returned HTTP 500, so the UI suite does not claim to complete a booking through the browser.
+- Room availability on the public demo can change as other users make bookings. The smoke test checks the room catalog without depending on current availability.
+- The API lifecycle test writes a sample booking to the shared demo and attempts cleanup. An isolated test environment would be more reliable for write tests.
 
